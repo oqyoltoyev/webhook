@@ -1,0 +1,18 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="https://cdn.tailwindcss.com"></script><title>Login</title></head>
+<body class="bg-gray-50 min-h-screen flex items-center justify-center">
+  <div class="bg-white p-6 rounded shadow w-full max-w-md">
+    <h1 class="text-xl font-bold mb-4">Pyfot webhook</h1>
+    {% if err %}<div class="mb-3 text-sm text-red-600">{{ err }}</div>{% endif %}
+    <form method="post" action="/login" class="space-y-4">
+      <label class="block text-sm">Username
+        <input name="username" required class="mt-1 w-full border p-2 rounded" />
+      </label>
+      <label class="block text-sm">Password
+        <input name="password" type="password" required class="mt-1 w-full border p-2 rounded" />
+      </label>
+      <button class="w-full py-2 rounded bg-black text-white">Login</button>
+    </form>
+  </div>
+</body></html>

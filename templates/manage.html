@@ -1,0 +1,105 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="https://cdn.tailwindcss.com"></script><title>Manage</title></head>
+<body class="bg-gray-50 text-gray-900">
+  <div class="max-w-7xl mx-auto p-6">
+    <div class="flex justify-between items-center mb-6">
+      <div>
+        <h1 class="text-2xl font-bold">Pyfot Webhook</h1>
+        <div class="text-sm text-gray-500">Base URL: <span class="font-mono">{{ base_url }}</span></div>
+      </div>
+      <div class="flex gap-2">
+        <form method="post" action="/logout"><button class="px-3 py-1 border rounded">Logout</button></form>
+        <form method="post" action="/manage/toggle_ui"><button class="px-3 py-1 border rounded">{{ 'Disable UI' if ui_enabled else 'Enable UI' }}</button></form>
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-4 mb-6">
+      <div class="md:col-span-1 bg-white p-4 rounded shadow">
+        <h2 class="font-semibold mb-2">Add Bot</h2>
+        <form method="post" action="/manage/add" class="space-y-3">
+          <label class="block text-sm">Name<input name="name" class="mt-1 w-full border p-2 rounded" required/></label>
+          <label class="block text-sm">Token<input name="token" class="mt-1 w-full border p-2 rounded" required/></label>
+          <label class="block text-sm">Bot Key (url segment)<input name="bot_key" class="mt-1 w-full border p-2 rounded" required/></label>
+          <label class="flex items-center gap-2"><input type="checkbox" name="use_secret"/> Use secret_token (recommended)</label>
+          <button class="w-full py-2 bg-black text-white rounded">Add</button>
+        </form>
+        <hr class="my-3"/>
+        <h3 class="font-semibold">Settings</h3>
+        <form method="post" action="/manage/settings" class="space-y-2 mt-2">
+          <label class="block text-sm">Base URL<input name="base_url" value="{{ base_url }}" class="mt-1 w-full border p-2 rounded"/></label>
+          <button class="py-1 px-3 rounded border">Save</button>
+        </form>
+        <hr class="my-3"/>
+        <h3 class="font-semibold">API Keys</h3>
+        <form method="post" action="/manage/api_key_create" class="space-y-2 mt-2">
+          <label class="block text-sm">Label<input name="label" class="mt-1 w-full border p-2 rounded"/></label>
+          <button class="py-1 px-3 rounded border">Create API Key</button>
+        </form>
+      </div>
+
+      <div class="md:col-span-2 bg-white p-4 rounded shadow">
+        <h2 class="font-semibold mb-2">Bots</h2>
+        {% if flash %}<div class="mb-3 text-sm text-green-700 bg-green-50 p-2 rounded">{{ flash }}</div>{% endif %}
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-sm">
+            <thead><tr class="border-b"><th>#</th><th>Name</th><th>Key</th><th>URL</th><th>Secret</th><th>Actions</th></tr></thead>
+            <tbody>
+              {% for b in bots %}
+                <tr class="border-b">
+                  <td class="py-2">{{ b.id }}</td>
+                  <td class="py-2">{{ b.name }}</td>
+                  <td class="py-2 font-mono">{{ b.bot_key }}</td>
+                  <td class="py-2"><code class="bg-gray-100 rounded px-2 py-1">{{ base_url }}/webhook/{{ b.bot_key }}</code></td>
+                  <td class="py-2 font-mono">{{ b.secret_token if b.secret_token else '-' }}</td>
+                  <td class="py-2">
+                    <div class="flex gap-2 flex-wrap">
+                      <form method="post" action="/manage/{{ b.id }}/set"><button class="px-2 py-1 bg-emerald-600 text-white rounded">setWebhook</button></form>
+                      <form method="post" action="/manage/{{ b.id }}/del"><button class="px-2 py-1 bg-rose-600 text-white rounded">deleteWebhook</button></form>
+                      <form method="post" action="/manage/{{ b.id }}/info"><button class="px-2 py-1 border rounded">getInfo</button></form>
+                      <form method="post" action="/manage/{{ b.id }}/regen"><button class="px-2 py-1 border rounded">regen secret</button></form>
+                      <form method="post" action="/manage/{{ b.id }}/remove" onsubmit="return confirm('Delete?')"><button class="px-2 py-1 border rounded">remove</button></form>
+                    </div>
+                  </td>
+                </tr>
+              {% else %}
+                <tr><td colspan="6" class="py-4">No bots</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <hr class="my-4"/>
+        <h3 class="font-semibold">API Keys</h3>
+        <div class="space-y-2">
+          {% for k in keys %}
+            <div class="flex items-center justify-between border p-2 rounded">
+              <div>
+                <div class="font-mono">{{ k.key_mask }}</div>
+                <div class="text-xs text-gray-500">{{ k.label }}</div>
+              </div>
+              <div class="flex gap-2">
+                <form method="post" action="/manage/api_key_revoke/{{ k.id }}" onsubmit="return confirm('Revoke key?')"><button class="px-2 py-1 border rounded">Revoke</button></form>
+              </div>
+            </div>
+          {% else %}
+            <div class="text-sm text-gray-500">No API keys</div>
+          {% endfor %}
+        </div>
+
+      </div>
+    </div>
+
+    <div class="bg-white p-4 rounded shadow text-sm">
+      <h3 class="font-semibold mb-2">How to use (quick)</h3>
+      <ol class="list-decimal list-inside space-y-1">
+        <li>Login: <strong>pyfot / parolsiz@007</strong></li>
+        <li>Add bot: name, token, bot_key</li>
+        <li>Click <strong>setWebhook</strong> — Telegram will send updates to <code>{{ base_url }}/webhook/&lt;bot_key&gt;</code></li>
+        <li>If secret_token is set, incoming requests must include header <code>X-Telegram-Bot-Api-Secret-Token</code></li>
+        <li>Use API keys to automate operations: send header <code>X-API-Key: &lt;key&gt;</code> to the API endpoints.</li>
+      </ol>
+      <p class="text-xs text-gray-500 mt-2">Important: Use HTTPS in production.</p>
+    </div>
+  </div>
+</body></html>
